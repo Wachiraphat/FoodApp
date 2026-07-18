@@ -1,0 +1,36 @@
+.flash-msg {
+    padding: 10px;
+    margin-bottom: 10px;
+    font-size: 0.95rem;
+    border-radius: 6px;
+    text-align: center;
+    transition: opacity 0.5s ease-out;
+    background-color: #1f1f1f;
+    color: #fff;
+    border: 1px solid #333;
+}
+
+/* ปรับสีตามธีม */
+.flash-msg.success {
+    background-color: #253c24;
+    color: #c2f5c2;
+    border: 1px solid #3a5a3a;
+}
+
+.flash-msg.danger {
+    background-color: #3d1f1f;
+    color: #f8a5a5;
+    border: 1px solid #a33;
+}
+
+.flash-msg.info {
+    background-color: #1e2e38;
+    color: #bee5eb;
+    border: 1px solid #3a4f5a;
+}
+
+/* เพิ่ม animation */
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+}

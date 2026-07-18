@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{ category }} | BU Delivery</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background-color: #121212;
+      color: #fff;
+    }
+
+    .navbar {
+      background: #c2a94f;
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .navbar strong {
+      font-size: 1.25rem;
+      color: #1a1a1a;
+    }
+
+    .navbar a {
+      color: #000;
+      font-weight: bold;
+      text-decoration: none;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: auto;
+      padding: 40px 20px;
+    }
+
+    h2 {
+      text-align: center;
+      font-size: 1.5rem;
+      margin-bottom: 30px;
+    }
+
+    .card-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr); /* แสดง 4 การ์ดต่อแถว */
+  gap: 20px;
+}
+
+.card {
+  background: #1f1f1f;
+  border-radius: 10px;
+  padding: 16px;
+  box-shadow: 0 6px 16px rgba(0,0,0,0.2);
+  cursor: pointer;
+  transition: transform 0.3s ease;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%; /* ให้ทุกการ์ดสูงเท่ากัน */
+}
+
+
+    .card:hover {
+      transform: scale(1.03);
+    }
+
+    .card img {
+      width: 100%;
+      height: 150px;
+      object-fit: cover;
+      border-radius: 8px;
+    }
+
+    .card h3 {
+      margin: 12px 0 4px;
+      font-size: 1.25rem;
+      font-weight: bold;
+      color: #ffd700;
+    }
+
+    .card p.price {
+      font-size: 1.1rem;
+      color: #00ffcc;
+      font-weight: bold;
+      margin-top: 5px;
+    }
+
+    .card p {
+      font-size: 0.95rem;
+      color: #bbb;
+    }
+
+    /* Modal Styles */
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.7);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+
+    .modal-content {
+  background: #1f1f1f;
+  padding: 16px; /* ลดลงจาก 24px */
+  border-radius: 10px;
+  width: 90%;
+  max-width: 500px;
+  max-height: 80vh; /* จำกัดความสูง */
+  overflow-y: auto; /* ถ้ามีเนื้อหาเกิน ให้เลื่อน */
+  color: #fff;
+  position: relative;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+}
+
+    .modal-content img {
+      width: 100%;
+      border-radius: 10px;
+      margin-bottom: 20px;
+    }
+
+    .modal-content h3 {
+      font-size: 1.4rem;
+      color: #ffd700;
+      margin-bottom: 10px;
+    }
+
+    .modal-price {
+      font-size: 1.2rem;
+      color: #00ffcc;
+      font-weight: bold;
+    }
+
+    .modal-content label {
+      display: block;
+      margin: 10px 0 4px;
+    }
+
+    .modal-content input,
+    .modal-content textarea {
+      width: 100%;
+      padding: 10px;
+      border-radius: 6px;
+      border: 1px solid #888;
+      background: #2a2a2a;
+      color: #fff;
+      margin-bottom: 12px;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .btn-submit {
+      background: #c2a94f;
+      color: #000;
+      padding: 10px 16px;
+      border-radius: 6px;
+      font-weight: bold;
+      cursor: pointer;
+      border: none;
+    }
+
+    .btn-cancel {
+      background: transparent;
+      color: #fff;
+      border: 1px solid #888;
+      padding: 10px 16px;
+      border-radius: 6px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .btn-close {
+      position: absolute;
+      top: 10px;
+      right: 16px;
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-size: 1.4rem;
+      cursor: pointer;
+    }
+
+       .btn-submit {
+      background: #c2a94f;
+      color: #000;
+      padding: 10px 16px;
+      border-radius: 6px;
+      font-weight: bold;
+      cursor: pointer;
+      border: none;
+      transition: background 0.2s ease;
+    }
+
+    .btn-submit:hover {
+      background: #b1913f;
+    }
+
+    .btn-cancel {
+      background: transparent;
+      color: #fff;
+      border: 1px solid #888;
+      padding: 10px 16px;
+      border-radius: 6px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .btn-cancel:hover {
+      background: #444;
+    }
+
+    .btn-close {
+      position: absolute;
+      top: 10px;
+      right: 16px;
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-size: 1.4rem;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="navbar">
+    <strong>🍴 เมนูหมวดหมู่: {{ category }}</strong>
+    <a href="{{ url_for('dashboard') }}">← กลับหน้าหลัก</a>
+  </div>
+
+  <div class="container">
+    <h2>
+      🍽️ เมนูในหมวด "
+      {% if category == 'dishCustom' %}ตามสั่ง
+      {% elif category == 'dishSomtum' %}ส้มตำ
+      {% elif category == 'dishSteak' %}สเต็ก
+      {% elif category == 'dishDessert' %}ของหวาน
+      {% elif category == 'dishNoodle' %}ก๋วยเตี๋ยว
+      {% elif category == 'dishSnack' %}ของทานเล่น
+      {% else %}{{ category }}{% endif %}"
+    </h2>
+
+    {% if menu_items %}
+    <div class="card-grid">
+      {% for item in menu_items %}
+      {% set image_url = url_for('static', filename='uploads/' + item.image_path) %}
+      <div class="card" onclick="openOrderModal('{{ item.name }}', '{{ CATEGORY_LABELS.get(item.category, item.category) }}', '{{ item.price }}', '{{ image_url }}', '{{ item.seller }}')">
+        <img src="{{ image_url }}" alt="{{ item.name }}">
+        <h3>{{ item.name }}</h3>
+        <p><strong>ร้าน:</strong> {{ item.seller }}</p>
+        <p><strong>หมวด:</strong> {{ CATEGORY_LABELS.get(item.category, item.category) }}</p>
+        <p class="price">฿{{ item.price }}</p>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p style="text-align:center; color:#bbb;">ไม่มีเมนูในหมวดนี้</p>
+    {% endif %}
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-overlay" id="orderModal" onclick="closeModal(event)">
+    <div class="modal-content" onclick="event.stopPropagation()">
+      <button class="btn-close" onclick="closeModal()">×</button>
+      <img id="modalImage" src="" alt="เมนู">
+      <h3 id="modalName">ชื่อเมนู</h3>
+      <p><strong>หมวดหมู่:</strong> <span id="modalCategory"></span></p>
+      <p class="modal-price">ราคา: ฿<span id="modalPrice"></span></p>
+
+      <label for="quantity">จำนวน:</label>
+      <input type="number" id="quantity" min="1" value="1">
+
+      <label for="note">คำสั่งพิเศษ:</label>
+      <textarea id="note" rows="3" placeholder="เช่น ไม่ใส่พริก เพิ่มไข่ดาว"></textarea>
+
+      <label for="location">ตำแหน่งที่อยู่จัดส่ง:</label>
+      <input type="text" id="location" placeholder="เช่น อาคาร A ชั้น 3 ห้อง 305">
+
+      <div class="modal-footer">
+        <button class="btn-cancel" onclick="closeModal()">❌ ยกเลิก</button>
+        <button class="btn-submit" onclick="submitOrder()">✅ ยืนยันการสั่งซื้อ</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function openOrderModal(name, category, price, imageUrl, seller) {
+      document.getElementById('modalName').innerText = name;
+      document.getElementById('modalCategory').innerText = category;
+      document.getElementById('modalPrice').innerText = price;
+      document.getElementById('modalImage').src = imageUrl;
+
+      document.getElementById('orderModal').dataset.menuName = name;
+      document.getElementById('orderModal').dataset.category = category;
+      document.getElementById('orderModal').dataset.price = price;
+      document.getElementById('orderModal').dataset.seller = seller;
+      document.getElementById('orderModal').style.display = 'flex';
+    }
+
+    function closeModal() {
+      document.getElementById('orderModal').style.display = 'none';
+    }
+
+    function submitOrder() {
+      const qty = document.getElementById('quantity').value;
+      const note = document.getElementById('note').value;
+      const location = document.getElementById('location').value;
+      const name = document.getElementById('orderModal').dataset.menuName;
+      const category = document.getElementById('orderModal').dataset.category;
+      const price = document.getElementById('orderModal').dataset.price;
+      const seller = document.getElementById('orderModal').dataset.seller;
+
+      fetch('/place_order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name,
+          category,
+          price: parseFloat(price),
+          quantity: parseInt(qty),
+          note,
+          location,
+          seller
+        })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.status === 'success') {
+          alert(`✅ ออเดอร์ของคุณถูกส่งแล้ว!`);
+          closeModal();
+        } else {
+          alert('❌ เกิดข้อผิดพลาดในการส่งออเดอร์');
+        }
+      });
+    }
+  </script>
+</body>
+</html>

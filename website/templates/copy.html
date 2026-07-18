@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <title>Seller Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background-color: #121212;
+      color: #ffffff;
+    }
+    .navbar {
+      background: #c2a94f;
+      color: #1a1a1a;
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .navbar h1 { margin: 0; font-size: 1.5rem; }
+    .navbar a {
+      color: #1a1a1a;
+      text-decoration: none;
+      font-weight: bold;
+      padding: 8px 14px;
+      background-color: rgba(255, 255, 255, 0.3);
+      border-radius: 6px;
+    }
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 40px 20px;
+    }
+    h2 { margin-bottom: 10px; }
+    p { font-size: 1.1rem; color: #bbb; }
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 20px;
+      margin-top: 20px;
+    }
+    .card {
+      background: #1f1f1f;
+      border-radius: 10px;
+      padding: 24px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
+      transition: transform 0.2s ease;
+      cursor: pointer;
+    }
+    .card:hover { transform: translateY(-5px); }
+    .card h3 { margin-top: 0; color: #c2a94f; }
+    .card p { font-size: 0.95rem; color: #ccc; }
+    .status-section {
+      margin-top: 40px;
+      background: #1f1f1f;
+      padding: 20px;
+      border-radius: 10px;
+    }
+    .status-section h3 {
+      color: #ffd700;
+      margin-bottom: 10px;
+    }
+    .status-table {
+      width: 100%;
+      border-collapse: collapse;
+      color: #eee;
+    }
+    .status-table th, .status-table td {
+      border: 1px solid #444;
+      padding: 10px;
+      text-align: left;
+    }
+    .status-table th { background: #2a2a2a; }
+    .status-pending { color: orange; font-weight: bold; }
+    .status-accepted { color: lightblue; font-weight: bold; }
+    .status-rider_assigned { color: orange; font-weight: bold; }
+    .status-delivering { color: mediumspringgreen; font-weight: bold; }
+    .status-delivered { color: lightgreen; font-weight: bold; }
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0, 0, 0, 0.75);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+    .modal {
+      background: #2a2a2a;
+      padding: 24px;
+      border-radius: 12px;
+      width: 90%;
+      max-width: 600px;
+      color: #fff;
+      position: relative;
+    }
+    .modal h3 { margin-top: 0; color: #ffd700; }
+    .order-item {
+      background: #1f1f1f;
+      border: 1px solid #555;
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 12px;
+    }
+    #orderList {
+      max-height: 400px;
+      overflow-y: auto;
+      padding-right: 10px;
+    }
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 20px;
+    }
+    .btn {
+      padding: 8px 14px;
+      border: none;
+      border-radius: 6px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .btn-close {
+      background: transparent;
+      color: #fff;
+      font-size: 1.3rem;
+      position: absolute;
+      top: 12px;
+      right: 16px;
+      cursor: pointer;
+    }
+    .btn-confirm {
+      background: #c2a94f;
+      color: #000;
+    }
+    .btn-decline {
+      background: #e74c3c;
+      color: #fff;
+    }
+    .order-status {
+      margin-top: 12px;
+      font-size: 0.95rem;
+      color: #00ffcc;
+    }
+    .notification {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: #ffd700;
+      color: #000;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-weight: bold;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+      display: none;
+      z-index: 2000;
+    }
+  </style>
+</head>
+<body>
+  <div class="navbar">
+    <h1>BU Delivery | Seller</h1>
+    <a href="{{ url_for('logout') }}">Logout</a>
+  </div>
+  <div class="container">
+    <h2>สวัสดีคุณ <strong>{{ seller[:8] }}</strong></h2>
+    <p>จัดการร้านอาหารและออเดอร์ของคุณได้ที่นี่</p>
+    <div class="card-grid">
+      <a href="{{ url_for('manage_menu') }}" class="card-link">
+        <div class="card">
+          <h3>📋 จัดการเมนู</h3>
+          <p>เพิ่ม ลบ หรือแก้ไขรายการอาหารในร้านของคุณ</p>
+        </div>
+      </a>
+      <div class="card" onclick="openOrdersModal()">
+        <h3>📦 ออเดอร์ใหม่</h3>
+        <p>ตรวจสอบคำสั่งซื้อใหม่และเตรียมอาหารให้พร้อมส่ง</p>
+        <div id="orderStatus" class="order-status">สถานะ: ไม่มีออเดอร์ใหม่</div>
+      </div>
+    </div>
+
+    <!-- สถานะออเดอร์ -->
+    <div class="status-section">
+      <h3>📊 สถานะออเดอร์</h3>
+      <table class="status-table">
+        <thead>
+          <tr>
+            <th>เมนู</th>
+            <th>จำนวน</th>
+            <th>หมายเหตุ</th>
+            <th>ราคา</th>
+            <th>สถานะ</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for order in orders %}
+          <tr>
+            <td>{{ order.menu_name }}</td>
+            <td>{{ order.quantity }}</td>
+            <td>{{ order.note or '-' }}</td>
+            <td>฿{{ order.price }}</td>
+            <td>
+              {% if order.status == 'pending' %}
+                <span class="status-pending">รอดำเนินการ</span>
+              {% elif order.status == 'confirmed' %}
+                <span class="status-confirmed">ยืนยันแล้ว</span>
+              {% elif order.status == 'delivered' %}
+                <span class="status-delivered">จัดส่งแล้ว</span>
+              {% else %}
+                {{ order.status }}
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="notification" id="orderNotification">🔔 มีออเดอร์ใหม่เข้ามา!</div>
+  <div class="modal-overlay" id="ordersModal">
+    <div class="modal" id="ordersModalContent">
+      <button class="btn btn-close" onclick="closeOrdersModal()">×</button>
+      <h3>📦 ออเดอร์ที่ได้รับ</h3>
+      <div id="orderList">กำลังโหลด...</div>
+    </div>
+  </div>
+  <script>
+    function openOrdersModal() {
+      fetch('/seller/new-orders')
+        .then(res => res.json())
+        .then(data => {
+          const orders = data.orders;
+          const list = document.getElementById('orderList');
+
+          if (orders.length === 0) {
+            list.innerHTML = '<p>ไม่มีออเดอร์ใหม่ในขณะนี้</p>';
+          } else {
+            list.innerHTML = orders.map(order => `
+              <div class="order-item" id="order-${order.id}">
+                <p><strong>เมนู:</strong> ${order.menu_name} (${order.category})</p>
+                <p><strong>จำนวน:</strong> ${order.quantity}</p>
+                <p><strong>หมายเหตุ:</strong> ${order.note || '-'}</p>
+                <p><strong>ราคา:</strong> ฿${order.price}</p>
+                <div class="modal-footer">
+                  <button class="btn btn-confirm" onclick="confirmOrder(${order.id}, this)">✅ รับออเดอร์</button>
+                  <form method="post" action="/decline_order/${order.id}">
+                    <button class="btn btn-decline">❌ ปฏิเสธ</button>
+                  </form>
+                </div>
+              </div>
+            `).join('');
+          }
+          document.getElementById('ordersModal').style.display = 'flex';
+        });
+    }
+
+    function confirmOrder(orderId, button) {
+      fetch(`/confirm_order/${orderId}`, { method: 'POST' })
+        .then(res => {
+          if (res.ok) {
+            const orderItem = button.closest('.order-item');
+            orderItem.remove();
+          } else {
+            alert('เกิดข้อผิดพลาดในการยืนยันออเดอร์');
+          }
+        });
+    }
+
+    function closeOrdersModal() {
+      document.getElementById('ordersModal').style.display = 'none';
+    }
+
+    let lastOrderCount = 0;
+    function fetchNewOrders() {
+      fetch('/seller/new-orders')
+        .then(res => res.json())
+        .then(data => {
+          const orders = data.orders;
+          const statusEl = document.getElementById('orderStatus');
+          const notification = document.getElementById('orderNotification');
+
+          if (orders.length > 0) {
+            statusEl.innerText = `สถานะ: มี ${orders.length} ออเดอร์ใหม่`;
+            if (orders.length > lastOrderCount) {
+              notification.style.display = 'block';
+              setTimeout(() => { notification.style.display = 'none'; }, 4000);
+            }
+            lastOrderCount = orders.length;
+          } else {
+            statusEl.innerText = 'สถานะ: ไม่มีออเดอร์ใหม่';
+            lastOrderCount = 0;
+          }
+        });
+    }
+    setInterval(fetchNewOrders, 5000);
+    window.onload = fetchNewOrders;
+  </script>
+</body>
+</html>

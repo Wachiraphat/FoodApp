@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <title>Rider Dashboard | BU Delivery</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Kanit', sans-serif;
+      background-color: #1e1e1e;
+      color: #ffffff;
+    }
+    .navbar {
+      background: linear-gradient(to right, #ffc107, #c2a94f);
+      color: #1a1a1a;
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    }
+    .navbar h1 {
+      margin: 0;
+      font-size: 1.6rem;
+    }
+    .navbar a {
+      color: #000;
+      text-decoration: none;
+      font-weight: bold;
+      padding: 10px 18px;
+      background: #fff;
+      border-radius: 10px;
+      transition: background 0.3s;
+    }
+    .navbar a:hover {
+      background: #e0e0e0;
+    }
+    .container {
+      max-width: 960px;
+      margin: auto;
+      padding: 30px 20px;
+    }
+    h2, h3 {
+      margin-bottom: 20px;
+      color: #ffd700;
+    }
+    .btn-open {
+      background: linear-gradient(to right, #ffcc00, #ff9900);
+      color: #000;
+      padding: 12px 24px;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(255, 215, 0, 0.3);
+      transition: transform 0.2s ease;
+    }
+    .btn-open:hover {
+      transform: translateY(-2px);
+    }
+    .summary-box {
+      background: #252525;
+      padding: 24px;
+      border-radius: 12px;
+      margin-bottom: 30px;
+      box-shadow: 0 0 10px rgba(255, 215, 0, 0.15);
+    }
+    .summary-box p {
+      font-size: 1.2rem;
+      margin: 10px 0;
+    }
+    .status-section {
+      background: #2a2a2a;
+      padding: 24px;
+      border-radius: 12px;
+      margin-top: 20px;
+    }
+    .status-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+    .status-table th, .status-table td {
+      border: 1px solid #444;
+      padding: 12px;
+      text-align: left;
+    }
+    .status-delivering { color: #00bfff; font-weight: bold; }
+    .status-delivered { color: #00ff7f; font-weight: bold; }
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0, 0, 0, 0.75);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+    .modal {
+      background: #2e2e2e;
+      padding: 30px;
+      border-radius: 14px;
+      width: 90%;
+      max-width: 700px;
+      color: #fff;
+      position: relative;
+      max-height: 80vh;
+      overflow-y: auto;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.5);
+    }
+    .modal h3 {
+      color: #ffcc00;
+      margin-top: 0;
+    }
+    .order-item {
+      background: #1f1f1f;
+      padding: 18px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+      border-left: 4px solid #ffc107;
+    }
+    .modal-footer {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .btn {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 8px;
+      font-weight: bold;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    .btn-accept { background: #28a745; color: white; }
+    .btn-decline { background: #dc3545; color: white; }
+    .btn-close {
+      position: absolute;
+      top: 12px;
+      right: 16px;
+      font-size: 24px;
+      background: transparent;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="navbar">
+    <h1>BU Delivery | Rider</h1>
+    <a href="{{ url_for('logout') }}">Logout</a>
+  </div>
+  <div class="container">
+    <h2>สวัสดีคุณ {{ rider[:8] }}</h2>
+
+    <div class="summary-box">
+      <p><strong>ยอดส่งสำเร็จ:</strong> {{ delivered_count }} รายการ</p>
+      <p><strong>รายได้รวม:</strong> ฿{{ '{:.2f}'.format(total_income) }}</p>
+    </div>
+
+    <button class="btn-open" onclick="openModal()">📦 ดูออเดอร์ที่รอรับ</button>
+
+    <div class="status-section">
+      <h3>📊 ออเดอร์ที่คุณรับแล้ว</h3>
+      <table class="status-table">
+        <thead>
+          <tr><th>เมนู</th><th>จำนวน</th><th>ราคา</th><th>สถานะ</th></tr>
+        </thead>
+        <tbody>
+          {% for order in orders if order.status in ['delivering', 'delivered'] %}
+          <tr>
+            <td>{{ order.menu_name }}</td>
+            <td>{{ order.quantity }}</td>
+            <td>฿{{ order.price }}</td>
+            <td>
+              {% if order.status == 'delivering' %}
+                <span class="status-delivering">กำลังจัดส่ง</span>
+                <form method="post" action="{{ url_for('rider_complete_order', order_id=order.id) }}" style="display:inline;">
+                  <button type="submit" class="btn btn-accept" style="margin-left:10px;">📦 เสร็จสิ้น</button>
+                </form>
+              {% elif order.status == 'delivered' %}
+                <span class="status-delivered">ส่งสำเร็จ</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="ordersModal">
+    <div class="modal">
+      <button class="btn-close" onclick="closeModal()">×</button>
+      <h3>📦 ออเดอร์ที่รอรับ</h3>
+      {% for order in orders if order.status == 'confirmed' %}
+      <div class="order-item">
+        <p><strong>Order ID:</strong> {{ order.id }}</p>
+        <p><strong>เมนู:</strong> {{ order.menu_name }}</p>
+        <p><strong>จำนวน:</strong> {{ order.quantity }}</p>
+        <p><strong>หมายเหตุ:</strong> {{ order.note or '-' }}</p>
+        <p><strong>จากร้าน:</strong> {{ order.seller }}</p>
+        <p><strong>ราคา:</strong> ฿{{ order.price }}</p>
+        <div class="modal-footer">
+          <form method="post" action="{{ url_for('rider_accept_order', order_id=order.id) }}">
+            <button type="submit" class="btn btn-accept">✅ รับออเดอร์</button>
+          </form>
+          <form method="post" action="{{ url_for('reject_order', order_id=order.id) }}">
+            <button type="submit" class="btn btn-decline">❌ ปฏิเสธ</button>
+          </form>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <script>
+    function openModal() {
+      document.getElementById('ordersModal').style.display = 'flex';
+    }
+    function closeModal() {
+      document.getElementById('ordersModal').style.display = 'none';
+    }
+    window.addEventListener('click', function(e) {
+      const modal = document.getElementById('ordersModal');
+      if (e.target === modal) closeModal();
+    });
+  </script>
+</body>
+</html>

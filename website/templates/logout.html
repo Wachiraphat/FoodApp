@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Logging out...</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body {
+      background: #121212;
+      color: #fff;
+      font-family: 'Segoe UI', sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    .toast {
+      background: #333;
+      color: white;
+      padding: 16px 24px;
+      border-radius: 8px;
+      font-size: 1rem;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      opacity: 0;
+      transition: opacity 0.4s ease;
+      z-index: 9999;
+    }
+
+    .toast.show { opacity: 1; }
+    .toast.success { background: #28a745; }
+  </style>
+</head>
+<body>
+
+  <div id="toast" class="toast success">👋 ออกจากระบบเรียบร้อย</div>
+
+  <script>
+    // ฟังก์ชัน toast
+    function showToast(message, category, callback) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.className = `toast show ${category}`;
+      setTimeout(() => {
+        toast.className = "toast";
+        if (typeof callback === 'function') callback();
+      }, 1500);
+    }
+
+    // เรียกเมื่อโหลดหน้า
+    window.onload = function () {
+      showToast("👋 ออกจากระบบเรียบร้อย", "success", () => {
+        window.location.href = "/";
+      });
+    };
+  </script>
+
+</body>
+</html>

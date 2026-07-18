@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <title>ชำระเงิน | BU Delivery</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background-color: #121212;
+      color: #ffffff;
+      margin: 0;
+      padding: 0;
+    }
+    .container {
+      max-width: 700px;
+      margin: 40px auto;
+      background: #1f1f1f;
+      padding: 30px;
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+    h2 {
+      text-align: center;
+      color: #ffd700;
+      margin-bottom: 20px;
+    }
+    .alert {
+      background-color: #00c853;
+      color: #000;
+      padding: 12px 20px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      font-weight: bold;
+      text-align: center;
+    }
+    .order-info {
+      background: #2a2a2a;
+      padding: 20px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+    }
+    .order-info p {
+      font-size: 1.1rem;
+      margin: 8px 0;
+      color: #ddd;
+    }
+    .qr-section {
+      display: flex;
+      justify-content: center;
+      gap: 40px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .qr-section img {
+      border-radius: 10px;
+      width: 180px;
+      height: auto;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+    .qr-section p {
+      text-align: center;
+      color: #ccc;
+      margin-top: 10px;
+    }
+    form {
+      background: #2a2a2a;
+      padding: 20px;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    label {
+      font-weight: bold;
+      color: #ccc;
+    }
+    input[type="file"] {
+      background: #333;
+      border: none;
+      padding: 8px;
+      border-radius: 6px;
+      color: #fff;
+    }
+    button {
+      background: #00e676;
+      color: #000;
+      font-weight: bold;
+      border: none;
+      padding: 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.3s ease;
+    }
+    button:hover {
+      background: #00c853;
+    }
+  </style>
+</head>
+<!-- redirect after success -->
+{% if paid %}
+  <script>
+    setTimeout(() => {
+      window.location.href = "/dashboard";
+    }, 1000);
+  </script>
+{% endif %}
+
+<body>
+
+  <div class="container">
+
+    <h2>📲 สแกนเพื่อชำระเงิน</h2>
+
+    {% if paid %}
+      <div class="alert">✅ อัปโหลดบิลเรียบร้อยแล้ว!</div>
+    {% endif %}
+
+    <div class="order-info">
+      <p><strong>หมายเลขออเดอร์:</strong> #{{ order.id }}</p>
+      <p><strong>เมนู:</strong> {{ order.menu_name }}</p>
+      <p><strong>จำนวน:</strong> {{ order.quantity }}</p>
+      <p><strong>ราคาทั้งหมด:</strong> ฿{{ order.price }}</p>
+    </div>
+
+    <div class="qr-section">
+      {% if shop_info.qr_payment %}
+        <div>
+          <img src="{{ url_for('static', filename='uploads/' + shop_info.qr_payment) }}" alt="QR ชำระเงิน">
+          <p>🔗 QR ชำระเงิน</p>
+        </div>
+      {% else %}
+        <p style="color: #888;">ไม่มี QR สำหรับชำระเงิน</p>
+      {% endif %}
+
+      {% if shop_info.qr_line %}
+        <div>
+          <img src="{{ url_for('static', filename='uploads/' + shop_info.qr_line) }}" alt="QR Line">
+          <p>💬 QR LINE</p>
+        </div>
+      {% else %}
+        <p style="color: #888;">ไม่มี QR LINE</p>
+      {% endif %}
+    </div>
+
+    <form action="{{ url_for('upload_bill') }}" method="POST" enctype="multipart/form-data">
+      <input type="hidden" name="order_id" value="{{ order.id }}">
+      <label for="bill_image">📤 อัปโหลดหลักฐานการโอนเงิน</label>
+      <input type="file" name="bill_image" required>
+      <button type="submit">✅ ยืนยันการชำระเงิน</button>
+    </form>
+
+  </div>
+
+</body>
+</html>
