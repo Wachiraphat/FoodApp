@@ -187,8 +187,6 @@ def forgot():
 
     return render_template('forgot.html')
 
-
-
 @app.route('/dashboard')
 def dashboard():
     if 'user' not in session:
@@ -642,7 +640,7 @@ def edit_menu(menu_id):
             image_path = filename
             image_file.save(os.path.join('static/uploads', filename))
         else:
-            image_path = current_image_path  # ไม่อัปโหลด → ใช้รูปเดิม
+            image_path = current_image_path  
 
         conn.execute('''
             UPDATE menu
