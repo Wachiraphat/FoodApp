@@ -1,18 +1,22 @@
-from flask import Flask, render_template, request, redirect, url_for, flash, session
+from flask import Flask, render_template, request, redirect, url_for, flash, session, jsonify
 from werkzeug.security import generate_password_hash, check_password_hash
 import sqlite3, os
 from werkzeug.utils import secure_filename
 import json
 import random 
 
-
 app = Flask(__name__)
 app.secret_key = 'your_secret_key'
-DB_NAME = 'foodapp.db'
 
+
+DB_NAME = '/tmp/foodapp.db' if os.environ.get('VERCEL') else 'foodapp.db'
+
+def get_upload_path():
+    return '/tmp/uploads' if os.environ.get('VERCEL') else os.path.join('website', 'static', 'uploads')
 
 def init_db():
-    os.makedirs('website/static/uploads', exist_ok=True)
+    upload_dir = get_upload_path()
+    os.makedirs(upload_dir, exist_ok=True)
     conn = sqlite3.connect(DB_NAME)
     cursor = conn.cursor()
 
@@ -79,8 +83,6 @@ def init_db():
     conn.commit()
     conn.close()
 
-
-
 def add_rejected_column_if_not_exists():
     conn = get_db_connection()
     cursor = conn.cursor()
@@ -101,13 +103,26 @@ def add_nameuser_column_if_not_exists():
         conn.commit()
     conn.close()
 
+def add_bill_image_column_if_not_exists():
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+    cursor.execute("PRAGMA table_info(orders)")
+    columns = [col[1] for col in cursor.fetchall()]
+    if 'bill_image' not in columns:
+        cursor.execute("ALTER TABLE orders ADD COLUMN bill_image TEXT")
+        conn.commit()
+    conn.close()
 
 def get_db_connection():
     conn = sqlite3.connect(DB_NAME)
     conn.row_factory = sqlite3.Row
     return conn
 
-from flask import jsonify
+
+init_db() 
+add_rejected_column_if_not_exists()  
+add_nameuser_column_if_not_exists()
+add_bill_image_column_if_not_exists()
 
 @app.route('/', methods=['GET', 'POST'])
 def login():
@@ -139,8 +154,6 @@ def login():
 
     return render_template('login.html')
 
-
-
 @app.route('/register', methods=['GET', 'POST'])
 def register():
     if request.method == 'POST':
@@ -170,7 +183,6 @@ def register():
         return redirect(url_for('login'))
 
     return render_template('register.html')
-
 
 @app.route('/forgot', methods=['GET', 'POST'])
 def forgot():
@@ -234,27 +246,15 @@ def my_orders():
         orders.append({
             'id': row[0],
             'menu_name': row[1],
-            'quantity': row[2],
+            'quantity': row[4],
             'price': row[3],
             'note': row[5],
             'status': row[8],
             'seller': row[7],
             'order_time': row[6],
-            
         })
 
     return jsonify({'status': 'success', 'orders': orders})
-
-
-def add_bill_image_column_if_not_exists():
-    conn = sqlite3.connect('foodapp.db')
-    cursor = conn.cursor()
-    cursor.execute("PRAGMA table_info(orders)")
-    columns = [col[1] for col in cursor.fetchall()]
-    if 'bill_image' not in columns:
-        cursor.execute("ALTER TABLE orders ADD COLUMN bill_image TEXT")
-        conn.commit()
-    conn.close()
 
 @app.route('/order_detail')
 def order_detail():
@@ -272,17 +272,15 @@ def order_detail():
     for row in rows:
         orders.append({
             'menu_name': row[1],
-            'quantity': row[2],
+            'quantity': row[4],
             'price': row[3],
-            'note': row[4],
-            'status': row[5],
-            'seller': row[6],
-            'location': row[7]
+            'note': row[5],
+            'status': row[8],
+            'seller': row[7],
+            'location': row[9] if len(row) > 9 else ""
         })
 
     return render_template('order_detail.html', orders=orders)
-
-
 
 @app.route('/place_order', methods=['POST'])
 def place_order():
@@ -302,7 +300,6 @@ def place_order():
     conn = get_db_connection()
     cursor = conn.cursor()
 
-    # เพิ่มคอลัมน์ location ถ้ายังไม่มี
     cursor.execute("PRAGMA table_info(orders)")
     columns = [col[1] for col in cursor.fetchall()]
     if 'location' not in columns:
@@ -310,7 +307,6 @@ def place_order():
     if 'nameuser' not in columns:
         cursor.execute("ALTER TABLE orders ADD COLUMN nameuser TEXT")
 
-    # บันทึกออเดอร์
     cursor.execute(
         '''
         INSERT INTO orders (menu_name, category, price, quantity, note, seller, status, location, nameuser)
@@ -344,7 +340,6 @@ def payment():
 
     return render_template('payment.html', order=order, shop_info=shop_info, paid=paid)
 
-
 @app.route('/upload_bill', methods=['POST'])
 def upload_bill():
     order_id = request.form.get('order_id')
@@ -354,13 +349,13 @@ def upload_bill():
         return "No bill uploaded", 400
 
     filename = secure_filename(f"bill_{order_id}.png")
-    upload_dir = os.path.join('website', 'static', 'uploads')
+    upload_dir = get_upload_path()
     os.makedirs(upload_dir, exist_ok=True)  
     path = os.path.join(upload_dir, filename)
     bill.save(path)
+    
     conn = get_db_connection()
     cursor = conn.cursor()
-
     
     cursor.execute("PRAGMA table_info(orders)")
     columns = [col[1] for col in cursor.fetchall()]
@@ -372,8 +367,6 @@ def upload_bill():
     conn.close()
 
     return redirect(url_for('payment', order_id=order_id, paid=1))
-
-
 
 @app.route('/category/<category_name>')
 def category_filter(category_name):
@@ -403,7 +396,6 @@ def category_filter(category_name):
         menu_items=menu_items,
         CATEGORY_LABELS=CATEGORY_LABELS
     )
-    
 
 @app.route('/seller/dashboard')
 def seller_dashboard():
@@ -446,8 +438,6 @@ def seller_dashboard():
         seller_qr_line=shop_info['qr_line'] if shop_info else ''
     )
 
-
-
 @app.route('/seller_decline_order/<int:order_id>', methods=['POST'])
 def seller_decline_order(order_id):
     if 'user' not in session or session.get('role') != 'seller':
@@ -458,7 +448,6 @@ def seller_decline_order(order_id):
     conn.commit()
     conn.close()
     return '', 204
-
 
 @app.route('/update_shop_info', methods=['POST'])
 def update_shop_info():
@@ -471,16 +460,17 @@ def update_shop_info():
 
     qr_payment_filename = None
     qr_line_filename = None
+    upload_dir = get_upload_path()
 
     if qr_payment and qr_payment.filename != '':
         filename = secure_filename(f"{seller_id}_qr_payment.png")
-        path = os.path.join('website/static/uploads', filename)
+        path = os.path.join(upload_dir, filename)
         qr_payment.save(path)
         qr_payment_filename = filename
 
     if qr_line and qr_line.filename != '':
         filename = secure_filename(f"{seller_id}_qr_line.png")
-        path = os.path.join('website/static/uploads', filename)
+        path = os.path.join(upload_dir, filename)
         qr_line.save(path)
         qr_line_filename = filename
 
@@ -502,7 +492,6 @@ def update_shop_info():
 
     flash("อัปเดตรายละเอียดร้านค้าเรียบร้อยแล้ว", "success")
     return redirect(url_for('seller_dashboard'))
-
 
 @app.route('/seller/orders')
 def seller_orders():
@@ -529,7 +518,6 @@ def new_orders():
 
     return jsonify({'orders': [dict(o) for o in orders]})
 
-
 @app.route('/seller/accept-order/<int:order_id>', methods=['POST'])
 def accept_order(order_id):
     conn = get_db_connection()
@@ -537,7 +525,6 @@ def accept_order(order_id):
     conn.commit()
     conn.close()
     return jsonify({'status': 'success'})
-
 
 @app.route('/confirm_order/<int:order_id>', methods=['POST'])
 def confirm_order(order_id):
@@ -572,7 +559,7 @@ def add_menu():
     image_file = request.files['image']
     if image_file.filename != '':
         filename = secure_filename(image_file.filename)
-        upload_path = os.path.join('website/static/uploads', filename)
+        upload_path = os.path.join(get_upload_path(), filename)
         image_file.save(upload_path)
         image_path = filename  
     else:
@@ -599,7 +586,7 @@ def delete_menu(menu_id):
     
     if menu:
         image_path = menu['image_path']
-        full_path = os.path.join('static/uploads', image_path)
+        full_path = os.path.join(get_upload_path(), image_path)
         if os.path.exists(full_path):
             os.remove(full_path)
         conn.execute('DELETE FROM menu WHERE id = ?', (menu_id,))
@@ -638,7 +625,7 @@ def edit_menu(menu_id):
         if image_file and image_file.filename != '':
             filename = secure_filename(image_file.filename)
             image_path = filename
-            image_file.save(os.path.join('static/uploads', filename))
+            image_file.save(os.path.join(get_upload_path(), filename))
         else:
             image_path = current_image_path  
 
@@ -662,8 +649,6 @@ def edit_menu(menu_id):
         else:
             flash("Menu not found.", "danger")
             return redirect(url_for('manage_menu'))
-
-from flask import request, jsonify
 
 @app.route('/submit_order', methods=['POST'])
 def submit_order():
@@ -715,7 +700,6 @@ def view_order(order_id):
         return "Order not found", 404
 
     return render_template('seller_order_detail.html', order=order, status=order['status'])
-
 
 @app.route('/rider/dashboard')
 def rider_dashboard():
@@ -815,8 +799,4 @@ def logout():
     return render_template('logout.html')
 
 if __name__ == '__main__':
-    init_db() 
-    add_rejected_column_if_not_exists()  
-    add_nameuser_column_if_not_exists()
-    add_bill_image_column_if_not_exists()
     app.run(debug=True)
